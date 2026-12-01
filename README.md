@@ -34,7 +34,7 @@ npx wrangler deploy
 
 ## Monetization & Daily Digest
 - **Apify Store / MCP:** `$0.005 / lead` pay-per-event (`lead` event) for agencies, brokers, and AI sales agents.
-- **Managed Daily State Digest (`$49/mo`):** Scheduled daily Apify run with `onlyNew: true` delivering fresh state-filtered New USDOT Registrations + Pending Authority Revocations directly to commercial insurance agents' inbox or Google Sheet every weekday morning. Inquire via `[email removed]` or the lookup page button.
+- **Managed Daily State Digest (`$49/mo`):** Scheduled daily Apify run with `onlyNew: true` delivering fresh state-filtered New USDOT Registrations + Pending Authority Revocations directly to commercial insurance agents' inbox or Google Sheet every weekday morning. Inquire via `a GitHub issue on this repo` or the lookup page button.
 
 ## Run Tests Locally
 ```bash
