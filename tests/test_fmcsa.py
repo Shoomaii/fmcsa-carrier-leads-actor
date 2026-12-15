@@ -234,3 +234,27 @@ def test_only_new_delivery_tracking_zero_and_partial_budget():
     assert confirmed_delivered_count(local_res, len(output)) == 5
     assert len(update_seen_ids([], output, confirmed_delivered_count(local_res, len(output)))) == 5
 
+
+
+@pytest.mark.parametrize('last_units, expected', [(10, ['301']), (1, [])])
+def test_fleet_filter_searches_beyond_first_page(last_units, expected):
+    async def run():
+        client = FmcsaClient()
+        offsets = []
+        rows = [{'dot_number': str(n), 'power_units': '1'} for n in range(1, 302)]
+        rows[-1]['power_units'] = str(last_units)
+
+        async def query(url, params):
+            start = int(params.get('$offset', 0))
+            offsets.append(start)
+            return rows[start:start + int(params['$limit'])]
+
+        client._query = query
+        try:
+            leads = await client.search_new_authorities(min_power_units=10, limit=1, require_contact=False)
+            assert [lead['dotNumber'] for lead in leads] == expected
+            assert offsets == [0, 300]
+        finally:
+            await client.close()
+
+    asyncio.run(run())
