@@ -315,28 +315,35 @@ class FmcsaClient:
 
         has_fleet_filter = min_power_units is not None or max_power_units is not None
         fetch_limit = min(max(cap * 6, 300), 2000) if has_fleet_filter else cap
-        rows = await self._query(
-            CENSUS_URL,
-            {
-                '$where': ' AND '.join(clauses),
-                '$order': 'add_date DESC',
-                '$limit': str(fetch_limit),
-            },
-        )
-
+        # Fleet sizes and usable contact details are checked locally. A page of
+        # rejected rows is not evidence that the remaining registrations fail.
         leads: list[dict[str, Any]] = []
-        for row in rows:
-            lead = normalize_census_lead(row, lead_type='new_usdot_registration')
-            units = lead['powerUnits']
-            if min_power_units is not None and (units is None or units < min_power_units):
-                continue
-            if max_power_units is not None and (units is None or units > max_power_units):
-                continue
-            if require_contact and not (lead['phone'] or lead['email']):
-                continue
-            leads.append(lead)
-            if len(leads) >= cap:
+        offset = 0
+        while True:
+            rows = await self._query(
+                CENSUS_URL,
+                {
+                    '$where': ' AND '.join(clauses),
+                    '$order': 'add_date DESC, dot_number ASC',
+                    '$limit': str(fetch_limit),
+                    '$offset': str(offset),
+                },
+            )
+            for row in rows:
+                lead = normalize_census_lead(row, lead_type='new_usdot_registration')
+                units = lead['powerUnits']
+                if min_power_units is not None and (units is None or units < min_power_units):
+                    continue
+                if max_power_units is not None and (units is None or units > max_power_units):
+                    continue
+                if require_contact and not (lead['phone'] or lead['email']):
+                    continue
+                leads.append(lead)
+                if len(leads) >= cap:
+                    return leads
+            if len(rows) < fetch_limit:
                 break
+            offset += len(rows)
         return leads
 
     async def search_pending_revocations(
