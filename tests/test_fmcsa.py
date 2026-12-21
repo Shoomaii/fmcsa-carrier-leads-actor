@@ -258,3 +258,26 @@ def test_fleet_filter_searches_beyond_first_page(last_units, expected):
             await client.close()
 
     asyncio.run(run())
+
+
+def test_contact_filter_keeps_cell_when_office_field_is_blank():
+    async def run():
+        client = FmcsaClient()
+
+        async def query(url, params):
+            return [
+                {'dot_number': '1', 'phone': '  ', 'cell_phone': '5125550101'},
+                {'dot_number': '2', 'phone': ' ', 'cell_phone': ' ', 'email_address': ' '},
+                {'dot_number': '3', 'phone': '5125550102', 'cell_phone': '5125550103'},
+            ]
+
+        client._query = query
+        try:
+            leads = await client.search_new_authorities(require_contact=True)
+            assert [(r['dotNumber'], r['phone']) for r in leads] == [
+                ('1', '(512) 555-0101'), ('3', '(512) 555-0102'),
+            ]
+        finally:
+            await client.close()
+
+    asyncio.run(run())
