@@ -152,7 +152,7 @@ def extract_cargo_carried(row: dict[str, Any]) -> list[str]:
 def normalize_census_lead(row: dict[str, Any], lead_type: str = 'new_usdot_registration') -> dict[str, Any]:
     dot = _clean_str(row.get('dot_number')).lstrip('0') or _clean_str(row.get('dot_number'))
     add_date_iso = _format_yyyymmdd(row.get('add_date'))
-    phone = _format_phone(row.get('phone') or row.get('cell_phone'))
+    phone = _format_phone(row.get('phone')) or _format_phone(row.get('cell_phone'))
     email = _clean_str(row.get('email_address')).lower()
     officer = _clean_str(row.get('company_officer_1')) or _clean_str(row.get('company_officer_2'))
     power_units = _to_int(row.get('power_units'))
