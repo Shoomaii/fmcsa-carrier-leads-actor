@@ -80,6 +80,13 @@ async function socrataFetch(url, params, env) {
   return Array.isArray(data) ? data : [];
 }
 
+function optionalCount(raw) {
+  const value = String(raw ?? '').trim();
+  if (!value) return null;
+  const count = Number(value);
+  return Number.isFinite(count) ? count : null;
+}
+
 function normalizeCensus(r, leadType = 'new_authority') {
   const dot = String(r.dot_number || '').replace(/^0+/, '') || String(r.dot_number || '').trim();
   return {
@@ -88,14 +95,14 @@ function normalizeCensus(r, leadType = 'new_authority') {
     docketNumber: '',
     legalName: String(r.legal_name || '').trim(),
     dbaName: String(r.dba_name || '').trim(),
-    officerName: String(r.company_officer_1 || r.company_officer_2 || '').trim(),
-    phone: fmtPhone(r.phone || r.cell_phone),
+    officerName: String(r.company_officer_1 || '').trim() || String(r.company_officer_2 || '').trim(),
+    phone: fmtPhone(r.phone) || fmtPhone(r.cell_phone),
     email: String(r.email_address || '').trim().toLowerCase(),
     city: String(r.phy_city || '').trim(),
     state: String(r.phy_state || '').trim().toUpperCase(),
     zipCode: String(r.phy_zip || '').trim(),
-    powerUnits: r.power_units !== undefined && r.power_units !== '' ? Number(r.power_units) : null,
-    drivers: r.total_drivers !== undefined && r.total_drivers !== '' ? Number(r.total_drivers) : null,
+    powerUnits: optionalCount(r.power_units),
+    drivers: optionalCount(r.total_drivers),
     classification: String(r.classdef || '').trim(),
     hazmat: String(r.hm_ind || '').toUpperCase() === 'Y',
     addDate: fmtDate(r.add_date),
@@ -199,6 +206,7 @@ export default {
 
         const filtered = rows
           .map((r) => normalizeCensus(r, 'new_usdot_registration'))
+          .filter((r) => r.phone || r.email)
           .filter((r) => (minUnits === null || (r.powerUnits !== null && r.powerUnits >= minUnits)))
           .filter((r) => (maxUnits === null || (r.powerUnits !== null && r.powerUnits <= maxUnits)));
 
